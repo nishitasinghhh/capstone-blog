@@ -1,6 +1,7 @@
 import 'css/prism.css'
 import 'katex/dist/katex.css'
 
+import ReadingProgressBar from '@/components/ReadingProgressBar'
 import PageTitle from '@/components/PageTitle'
 import { components } from '@/components/MDXComponents'
 import { MDXLayoutRenderer } from 'pliny/mdx-components'
@@ -108,6 +109,7 @@ export default async function Page(props: { params: Promise<{ slug: string[] }> 
 
   return (
     <>
+      <ReadingProgressBar />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

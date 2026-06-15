@@ -1,0 +1,95 @@
+flowchart TD
+    MDX["📄 data/blog/&#42;&#42;/&#42;.mdx\n─────────────────\nFrontmatter (YAML)\n+ MDX body"]
+
+    subgraph CL ["Contentlayer — Build-time Transform"]
+        direction TB
+        CL1["remarkExtractFrontmatter\nParse YAML → structured fields"]
+        CL2["Remark Plugins\nremarkGfm · remarkCodeTitles\nremarkMath · remarkImgToJsx · remarkAlert"]
+        CL3["Rehype Plugins\nrehypeSlug · rehypeAutolinkHeadings\nrehypeKatex · rehypeCitation\nrehypePrismPlus · rehypePresetMinify"]
+        CL4["Computed Fields\nreadingTime · slug · path\ntoc (heading tree)\nstructuredData (JSON-LD BlogPosting)"]
+        CL5[".contentlayer/generated/\n─────────────────────────\nallBlogs&#91;&#93; · allAuthors&#91;&#93;\ntyped TS objects\nbody.code = compiled JSX bundle"]
+        CL1 --> CL2 --> CL3 --> CL4 --> CL5
+    end
+
+    subgraph IDX ["Index Generation (onSuccess hook + postbuild)"]
+        direction LR
+        IDX1["app/tag-data.json\n{ tag-slug: count }\n(tag sidebar + static params)"]
+        IDX2["public/search.json\npost metadata array\n(kbar full-text search)"]
+        IDX3["public/feed.xml\npublic/tags/&#60;tag&#62;/feed.xml\n(scripts/rss.mjs)"]
+    end
+
+    subgraph NX ["Next.js App Router — app/blog/&#91;...slug&#93;/page.tsx"]
+        direction TB
+        NX1["generateStaticParams&#40;&#41;\nmaps allBlogs → slug segments\n→ pre-renders all post routes at build time"]
+        NX2["generateMetadata&#40;&#41;\n─────────────────\ntitle · description\nopenGraph (title, images, publishedTime)\ntwitter card\n→ injected into &lt;head&gt;"]
+        NX3["Page&#40;&#41; — Server Component\nlookup post by slug\nresolve authorDetails from allAuthors\nextract prev / next for navigation"]
+        NX4["JSON-LD Script\n&lt;script type=application/ld+json&gt;\npost.structuredData + author array"]
+    end
+
+    subgraph LS ["Layout Selection"]
+        direction LR
+        LS0{"post.layout\nfrontmatter field\n(default: PostLayout)"}
+        LS1["PostLayout\n4-col XL grid:\nauthor + tags sidebar\n+ 3-col content area"]
+        LS2["PostSimple\nMinimal single-column\nno author sidebar"]
+        LS3["PostBanner\nFull-bleed hero image\n+ single-column body"]
+        LS0 -->|PostLayout| LS1
+        LS0 -->|PostSimple| LS2
+        LS0 -->|PostBanner| LS3
+    end
+
+    subgraph MDXRender ["MDX Rendering — pliny MDXLayoutRenderer"]
+        direction TB
+        MR1["MDXLayoutRenderer\nreceives: body.code · components · toc\nhydrates compiled JSX bundle"]
+        MR2["MDXComponents map\n─────────────────────────\nImage   → components/Image.tsx (next/image)\na       → components/Link.tsx (int/ext routing)\npre     → pliny/Pre (copy button + highlight)\ntable   → components/TableWrapper.tsx\nTOCInline · BlogNewsletterForm (pliny)"]
+        MR1 --> MR2
+    end
+
+    subgraph SHELL ["Root Shell — app/layout.tsx"]
+        direction TB
+        SH1["ThemeProviders\nnext-themes · attribute='class'\nLight / Dark / System toggle"]
+        SH2["Analytics (pliny)\nUmami · Plausible · GA · Posthog"]
+        SH3["SectionContainer\nmax-w-3xl / xl:max-w-5xl centering"]
+        SH4["SearchProvider (pliny)\nkbar command palette\nreads public/search.json"]
+        SH5["Header\nLogo · Nav links · SearchButton · ThemeSwitch\n+ Footer (social icons)"]
+        SH1 --> SH2 --> SH3 --> SH4 --> SH5
+    end
+
+    BROWSER["🌐 Browser\n─────────────────────────────\nServer-rendered HTML streamed\n+ React hydration\n+ &lt;head&gt; meta tags + JSON-LD\n+ dark/light theme class on &lt;html&gt;"]
+
+    %% Main pipeline
+    MDX --> CL1
+    CL5 -->|onSuccess hook| IDX1
+    CL5 -->|onSuccess hook| IDX2
+    CL5 -->|postbuild script| IDX3
+
+    %% Next.js picks up generated data
+    CL5 --> NX1
+    CL5 --> NX2
+    CL5 --> NX3
+    IDX1 -->|generateStaticParams| NX1
+
+    %% Page render flow
+    NX3 --> NX4
+    NX3 --> LS0
+    LS1 --> MR1
+    LS2 --> MR1
+    LS3 --> MR1
+    MR2 --> SH3
+
+    %% Metadata goes to head
+    NX2 -->|"&lt;head&gt; tags"| BROWSER
+    NX4 -->|"&lt;script&gt; JSON-LD"| BROWSER
+
+    %% Shell delivers final output
+    SH5 --> BROWSER
+
+    %% Styles
+    classDef phase fill:#1e3a5f,stroke:#4a90d9,color:#e8f4fd
+    classDef generated fill:#1a3a2a,stroke:#4caf50,color:#c8e6c9
+    classDef layout fill:#3a1a3a,stroke:#ce93d8,color:#f3e5f5
+    classDef browser fill:#3a2a0a,stroke:#ffb300,color:#fff8e1
+
+    class MDX phase
+    class CL5,IDX1,IDX2,IDX3 generated
+    class LS1,LS2,LS3 layout
+    class BROWSER browser

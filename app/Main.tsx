@@ -21,15 +21,19 @@ export default function Home({ posts }) {
         <ul className="divide-y divide-gray-200 dark:divide-gray-700">
           {!posts.length && 'No posts found.'}
           {posts.slice(0, MAX_DISPLAY).map((post) => {
-            const { slug, date, title, summary, tags } = post
+            // readingTime is typed as Json by Contentlayer; shape is guaranteed at build time
+            const { slug, date, title, summary, tags, readingTime } = post
+            const readTime = (readingTime as { text: string } | undefined)?.text
             return (
               <li key={slug} className="py-12">
                 <article>
                   <div className="space-y-2 xl:grid xl:grid-cols-4 xl:items-baseline xl:space-y-0">
                     <dl>
                       <dt className="sr-only">Published on</dt>
-                      <dd className="text-base leading-6 font-medium text-gray-500 dark:text-gray-400">
+                      <dd className="flex items-center gap-2 text-base leading-6 font-medium text-gray-500 dark:text-gray-400">
                         <time dateTime={date}>{formatDate(date, siteMetadata.locale)}</time>
+                        {readTime && <span aria-hidden="true">·</span>}
+                        {readTime && <span>{readTime}</span>}
                       </dd>
                     </dl>
                     <div className="space-y-5 xl:col-span-3">

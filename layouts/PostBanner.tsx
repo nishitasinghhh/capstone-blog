@@ -7,6 +7,7 @@ import Comments from '@/components/Comments'
 import Link from '@/components/Link'
 import PageTitle from '@/components/PageTitle'
 import SectionContainer from '@/components/SectionContainer'
+import TableOfContents from '@/components/TableOfContents'
 import siteMetadata from '@/data/siteMetadata'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 
@@ -18,7 +19,10 @@ interface LayoutProps {
 }
 
 export default function PostMinimal({ content, next, prev, children }: LayoutProps) {
-  const { slug, title, images } = content
+  // readingTime is typed as Json by Contentlayer; shape is guaranteed at build time
+  const { slug, title, images, toc, readingTime } = content
+  const readTime = (readingTime as { text: string } | undefined)?.text
+  const postToc = (toc as { value: string; url: string; depth: number }[] | undefined) ?? []
   const displayImage =
     images && images.length > 0 ? images[0] : 'https://picsum.photos/seed/picsum/800/400'
 
@@ -37,7 +41,16 @@ export default function PostMinimal({ content, next, prev, children }: LayoutPro
             </div>
             <div className="relative pt-10">
               <PageTitle>{title}</PageTitle>
+              {readTime && (
+                <p className="mt-2 text-base font-medium text-gray-500 dark:text-gray-400">
+                  {readTime}
+                </p>
+              )}
             </div>
+          </div>
+          {/* Mobile-only TOC — PostBanner has no sidebar column for desktop */}
+          <div className="xl:hidden">
+            <TableOfContents toc={postToc} />
           </div>
           <div className="prose dark:prose-invert max-w-none py-4">{children}</div>
           {siteMetadata.comments && (

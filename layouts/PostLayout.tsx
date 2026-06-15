@@ -7,6 +7,7 @@ import PageTitle from '@/components/PageTitle'
 import SectionContainer from '@/components/SectionContainer'
 import Image from '@/components/Image'
 import Tag from '@/components/Tag'
+import TableOfContents from '@/components/TableOfContents'
 import siteMetadata from '@/data/siteMetadata'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 
@@ -30,7 +31,10 @@ interface LayoutProps {
 }
 
 export default function PostLayout({ content, authorDetails, next, prev, children }: LayoutProps) {
-  const { filePath, path, slug, date, title, tags } = content
+  // readingTime is typed as Json by Contentlayer; shape is guaranteed at build time
+  const { filePath, path, slug, date, title, tags, toc, readingTime } = content
+  const readTime = (readingTime as { text: string } | undefined)?.text
+  const postToc = (toc as { value: string; url: string; depth: number }[] | undefined) ?? []
   const basePath = path.split('/')[0]
 
   return (
@@ -43,10 +47,12 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
               <dl className="space-y-10">
                 <div>
                   <dt className="sr-only">Published on</dt>
-                  <dd className="text-base leading-6 font-medium text-gray-500 dark:text-gray-400">
+                  <dd className="flex items-center justify-center gap-2 text-base leading-6 font-medium text-gray-500 dark:text-gray-400">
                     <time dateTime={date}>
                       {new Date(date).toLocaleDateString(siteMetadata.locale, postDateTemplate)}
                     </time>
+                    {readTime && <span aria-hidden="true">·</span>}
+                    {readTime && <span>{readTime}</span>}
                   </dd>
                 </div>
               </dl>
@@ -55,7 +61,11 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
               </div>
             </div>
           </header>
-          <div className="grid-rows-[auto_1fr] divide-y divide-gray-200 pb-8 xl:grid xl:grid-cols-4 xl:gap-x-6 xl:divide-y-0 dark:divide-gray-700">
+          {/* Mobile TOC — stacked above the grid, hidden at xl where the sidebar takes over */}
+          <div className="xl:hidden">
+            <TableOfContents toc={postToc} />
+          </div>
+          <div className="grid-rows-[auto_1fr] divide-y divide-gray-200 pb-8 xl:grid xl:grid-cols-[180px_1fr_220px] xl:gap-x-6 xl:divide-y-0 dark:divide-gray-700">
             <dl className="pt-6 pb-10 xl:border-b xl:border-gray-200 xl:pt-11 xl:dark:border-gray-700">
               <dt className="sr-only">Authors</dt>
               <dd>
@@ -93,7 +103,7 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
                 </ul>
               </dd>
             </dl>
-            <div className="divide-y divide-gray-200 xl:col-span-3 xl:row-span-2 xl:pb-0 dark:divide-gray-700">
+            <div className="divide-y divide-gray-200 xl:col-span-1 xl:row-span-2 xl:pb-0 dark:divide-gray-700">
               <div className="prose dark:prose-invert max-w-none pt-10 pb-8">{children}</div>
               <div className="pt-6 pb-6 text-sm text-gray-700 dark:text-gray-300">
                 <Link href={discussUrl(path)} rel="nofollow">
@@ -160,6 +170,10 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
                 </Link>
               </div>
             </footer>
+            {/* Desktop TOC — 3rd grid column, spans both rows */}
+            <div className="hidden xl:row-span-2 xl:block">
+              <TableOfContents toc={postToc} />
+            </div>
           </div>
         </div>
       </article>

@@ -68,10 +68,10 @@
   },
   "lint-staged": {
     "*.+(js|jsx|ts|tsx)": [
-      "yarn eslint --fix"
+      "./node_modules/.bin/eslint --fix"
     ],
     "*.+(js|jsx|ts|tsx|json|css|md|mdx)": [
-      "yarn prettier --write"
+      "./node_modules/.bin/prettier --write"
     ]
   },
   "packageManager": "yarn@3.6.1"
